@@ -23,21 +23,17 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 # IN THE SOFTWARE.
 
-from __future__ import print_function
-
-try:
-    from setuptools import setup
-    extra = dict(test_suite="tests.test.suite", include_package_data=True)
-except ImportError:
-    from distutils.core import setup
-    extra = {}
-
 import sys
+
+# distutils was removed in Python 3.12, so setuptools is required.
+from setuptools import setup
+
+extra = dict(test_suite="tests.test.suite", include_package_data=True)
 
 from boto import __version__
 
-if sys.version_info <= (2, 5):
-    error = "ERROR: boto requires Python Version 2.6 or above...exiting."
+if sys.version_info < (3, 8):
+    error = "ERROR: boto requires Python Version 3.8 or above...exiting."
     print(error, file=sys.stderr)
     sys.exit(1)
 
@@ -90,6 +86,7 @@ setup(name = "boto",
       install_requires = [
           "awscrt >= 0.23.8"
       ],
+      python_requires = ">=3.8",
       license = "MIT",
       platforms = "Posix; MacOS X; Windows",
       classifiers = ["Development Status :: 5 - Production/Stable",
@@ -97,11 +94,14 @@ setup(name = "boto",
                      "License :: OSI Approved :: MIT License",
                      "Operating System :: OS Independent",
                      "Topic :: Internet",
-                     "Programming Language :: Python :: 2",
-                     "Programming Language :: Python :: 2.6",
-                     "Programming Language :: Python :: 2.7",
                      "Programming Language :: Python :: 3",
-                     "Programming Language :: Python :: 3.3",
-                     "Programming Language :: Python :: 3.4"],
+                     "Programming Language :: Python :: 3.8",
+                     "Programming Language :: Python :: 3.9",
+                     "Programming Language :: Python :: 3.10",
+                     "Programming Language :: Python :: 3.11",
+                     "Programming Language :: Python :: 3.12",
+                     "Programming Language :: Python :: 3.13",
+                     "Programming Language :: Python :: 3.14",
+                     "Programming Language :: Python :: 3.15"],
       **extra
       )
