@@ -87,19 +87,20 @@ class Config(object):
         """Load a credential file as is setup like the Java utilities"""
         c_data = StringIO()
         c_data.write("[Credentials]\n")
-        for line in open(path, "r").readlines():
-            c_data.write(line.replace("AWSAccessKeyId", "aws_access_key_id").replace("AWSSecretKey", "aws_secret_access_key"))
+        with open(path, "r") as fp:
+            for line in fp:
+                c_data.write(line.replace("AWSAccessKeyId", "aws_access_key_id").replace("AWSSecretKey", "aws_secret_access_key"))
         c_data.seek(0)
         self.readfp(c_data)
 
     def load_from_path(self, path):
-        file = open(path)
-        for line in file.readlines():
-            match = re.match("^#import[\s\t]*([^\s^\t]*)[\s\t]*$", line)
-            if match:
-                extended_file = match.group(1)
-                (dir, file) = os.path.split(path)
-                self.load_from_path(os.path.join(dir, extended_file))
+        with open(path) as fp:
+            for line in fp:
+                match = re.match(r"^#import[\s\t]*([^\s^\t]*)[\s\t]*$", line)
+                if match:
+                    extended_file = match.group(1)
+                    (dir, _) = os.path.split(path)
+                    self.load_from_path(os.path.join(dir, extended_file))
         self.read(path)
 
     def save_option(self, path, section, option, value):

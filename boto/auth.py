@@ -669,7 +669,7 @@ class S3HmacAuthV4Handler(HmacAuthV4Handler, AuthHandler):
         #   - s3.region.domain.xyz
         #   - bucket.s3-region.domain.xyz
         #   - bucket.s3.region.domain.xyz
-        m = re.match('^(.+\.)*s3[-\.]([^\.]+)\..+', host)
+        m = re.match(r'^(.+\.)*s3[-\.]([^\.]+)\..+', host)
         if m and m.lastindex == 2:
             return m.group(2)
         msg = 'Cannot detect region name from the endpoint/host "%s" ' % host
