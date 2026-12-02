@@ -37,13 +37,9 @@ The actual interface is duck typed.
 """
 
 import glob
-import sys
-PY312 = sys.version_info[0:2] >= (3, 12)
-if PY312:
-    import importlib as imp
-else:
-    import imp
+import importlib.util
 import os.path
+import sys
 
 
 class Plugin(object):
@@ -75,12 +71,16 @@ def _import_module(filename):
     (path, name) = os.path.split(filename)
     (name, ext) = os.path.splitext(name)
 
-    (file, filename, data) = imp.find_module(name, [path])
-    try:
-        return imp.load_module(name, file, filename, data)
-    finally:
-        if file:
-            file.close()
+    # The imp module was removed in Python 3.12; importlib.util is the
+    # supported way to load a module straight from a file path.
+    spec = importlib.util.spec_from_file_location(
+        name, os.path.join(path, name + ext))
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load plugin module from %s" % filename)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 _plugin_loaded = False
 
