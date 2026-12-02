@@ -61,7 +61,7 @@ import boto.handler
 import boto.cacerts
 
 from boto import config, UserAgent
-from boto.compat import six, http_client, urlparse, quote, encodebytes
+from boto.compat import http_client, urlparse, quote, encodebytes
 from boto.exception import AWSConnectionError
 from boto.exception import BotoClientError
 from boto.exception import BotoServerError
@@ -370,7 +370,7 @@ class HTTPRequest(object):
         if not getattr(self, '_headers_quoted', False):
             for key in self.headers:
                 val = self.headers[key]
-                if isinstance(val, six.text_type):
+                if isinstance(val, str):
                     safe = '!"#$%&\'()*+,/:;<=>?@[\\]^`{|}~ '
                     self.headers[key] = quote(val.encode('utf-8'), safe)
             setattr(self, '_headers_quoted', True)
@@ -541,7 +541,7 @@ class AWSAuthConnection(object):
         self.host = host
         self.path = path
         # if the value passed in for debug
-        if not isinstance(debug, six.integer_types):
+        if not isinstance(debug, int):
             debug = 0
         self.debug = config.getint('Boto', 'debug', debug)
         self.host_header = None
@@ -1185,7 +1185,7 @@ class AWSQueryConnection(AWSAuthConnection):
         return self._mexe(http_request)
 
     def build_list_params(self, params, items, label):
-        if isinstance(items, six.string_types):
+        if isinstance(items, str):
             items = [items]
         for i in range(1, len(items) + 1):
             params['%s.%d' % (label, i)] = items[i - 1]
@@ -1245,7 +1245,7 @@ class AWSQueryConnection(AWSAuthConnection):
         elif response.status == 200:
             rs = ResultSet(markers)
             h = boto.handler.XmlHandler(rs, parent)
-            if isinstance(body, six.text_type):
+            if isinstance(body, str):
                 body = body.encode('utf-8')
             xml.sax.parseString(body, h)
             return rs
@@ -1267,7 +1267,7 @@ class AWSQueryConnection(AWSAuthConnection):
         elif response.status == 200:
             obj = cls(parent)
             h = boto.handler.XmlHandler(obj, parent)
-            if isinstance(body, six.text_type):
+            if isinstance(body, str):
                 body = body.encode('utf-8')
             xml.sax.parseString(body, h)
             return obj

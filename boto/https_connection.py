@@ -25,7 +25,7 @@ import ssl
 
 import boto
 
-from boto.compat import six, http_client
+from boto.compat import http_client
 
 
 class InvalidCertificateException(http_client.HTTPException):
@@ -102,12 +102,8 @@ class CertValidatingHTTPSConnection(http_client.HTTPConnection):
           strict: When true, causes BadStatusLine to be raised if the status line
               can't be parsed as a valid HTTP/1.0 or 1.1 status line.
         """
-        if six.PY2:
-            # Python 3.2 and newer have deprecated and removed the strict
-            # parameter. Since the params are supported as keyword arguments
-            # we conditionally add it here.
-            kwargs['strict'] = strict
-
+        # The 'strict' parameter was deprecated and removed in Python 3.2, so
+        # it is accepted for backwards compatibility but no longer passed on.
         http_client.HTTPConnection.__init__(self, host=host, port=port, **kwargs)
         self.key_file = key_file
         self.cert_file = cert_file

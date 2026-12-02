@@ -57,7 +57,7 @@ import email.encoders
 import gzip
 import threading
 import locale
-from boto.compat import six, StringIO, urllib, encodebytes
+from boto.compat import StringIO, urllib, encodebytes
 
 from contextlib import contextmanager
 
@@ -214,7 +214,7 @@ def retry_url(url, retry_on_404=True, num_retries=10, timeout=None):
             r = opener.open(req, timeout=timeout)
             result = r.read()
 
-            if(not isinstance(result, six.string_types) and
+            if(not isinstance(result, str) and
                     hasattr(result, 'decode')):
                 result = result.decode('utf-8')
 
@@ -857,16 +857,13 @@ def notify(subject, body=None, html_body=None, to_string=None,
 
 
 def get_utf8_value(value):
-    if not six.PY2 and isinstance(value, bytes):
+    if isinstance(value, bytes):
         return value
 
-    if not isinstance(value, six.string_types):
-        value = six.text_type(value)
+    if not isinstance(value, str):
+        value = str(value)
 
-    if isinstance(value, six.text_type):
-        value = value.encode('utf-8')
-
-    return value
+    return value.encode('utf-8')
 
 
 def mklist(value):

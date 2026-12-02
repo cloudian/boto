@@ -24,7 +24,7 @@
 
 import xml.sax
 import base64
-from boto.compat import six, urllib
+from boto.compat import urllib
 import time
 
 from boto.auth import detect_potential_s3sigv4, detect_anon
@@ -177,7 +177,7 @@ class S3Connection(AWSAuthConnection):
         if host is NoHostProvided:
             no_host_provided = True
             host = self.DefaultHost
-        if isinstance(calling_format, six.string_types):
+        if isinstance(calling_format, str):
             calling_format=boto.utils.find_class(calling_format)()
         self.calling_format = calling_format
         self.bucket_class = bucket_class

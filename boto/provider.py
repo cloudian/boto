@@ -27,8 +27,7 @@ This class encapsulates the provider-specific header differences.
 """
 
 import os
-from boto.compat import six
-from datetime import datetime
+from datetime import datetime, timezone
 
 import boto
 from boto import config
@@ -492,7 +491,7 @@ class Provider(object):
         return access_key, secret_key, security_token, expires_at
 
     def _convert_key_to_str(self, key):
-        if isinstance(key, six.text_type):
+        if isinstance(key, str):
             # the secret key must be bytes and not unicode to work
             #  properly with hmac.new (see http://bugs.python.org/issue5285)
             return str(key)

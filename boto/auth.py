@@ -40,7 +40,7 @@ import os
 import posixpath
 import re
 
-from boto.compat import urllib, encodebytes, parse_qs_safe, json, six
+from boto.compat import urllib, encodebytes, parse_qs_safe, json
 from boto.auth_handler import AuthHandler
 from boto.exception import BotoClientError
 
@@ -606,10 +606,7 @@ class S3HmacAuthV4Handler(HmacAuthV4Handler, AuthHandler):
         parse_path = 'scheme://' + http_request.path
         path = urllib.parse.urlparse(parse_path)
         # Because some quoting may have already been applied, let's back it out.
-        if six.PY2 and not isinstance(path.path, bytes):
-            unquoted = urllib.parse.unquote(path.path.encode('utf-8'))
-        else:
-            unquoted = urllib.parse.unquote(path.path)
+        unquoted = urllib.parse.unquote(path.path)
         # Requote, this time addressing all characters.
         encoded = urllib.parse.quote(unquoted, '/~')
         return encoded
