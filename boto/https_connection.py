@@ -121,10 +121,20 @@ class CertValidatingHTTPSConnection(http_client.HTTPConnection):
         else:
             msg += "using system provided SSL certs"
         boto.log.debug(msg)
-        self.sock = ssl.wrap_socket(sock, keyfile=self.key_file,
-                                    certfile=self.cert_file,
-                                    cert_reqs=ssl.CERT_REQUIRED,
-                                    ca_certs=self.ca_certs)
+        # ssl.wrap_socket() was removed in Python 3.12.  Build an equivalent
+        # context by hand: certificates are verified, but hostname checking
+        # stays off because ValidateCertificateHostname() does it explicitly
+        # just below (wrap_socket() never checked it either).
+        ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_REQUIRED
+        if self.ca_certs:
+            ssl_ctx.load_verify_locations(self.ca_certs)
+        else:
+            ssl_ctx.load_default_certs()
+        if self.cert_file:
+            ssl_ctx.load_cert_chain(self.cert_file, self.key_file)
+        self.sock = ssl_ctx.wrap_socket(sock)
         cert = self.sock.getpeercert()
         hostname = self.host.split(':', 0)[0]
         if not ValidateCertificateHostname(cert, hostname):
