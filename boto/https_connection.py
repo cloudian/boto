@@ -99,11 +99,9 @@ class CertValidatingHTTPSConnection(http_client.HTTPConnection):
           cert_file: A file containing the client's certificates
           ca_certs: A file contianing a set of concatenated certificate authority
               certs for validating the server against.
-          strict: When true, causes BadStatusLine to be raised if the status line
-              can't be parsed as a valid HTTP/1.0 or 1.1 status line.
+          strict: Removed from http.client in Python 3.4.  Accepted for
+              backwards compatibility, but no longer passed on.
         """
-        # The 'strict' parameter was deprecated and removed in Python 3.2, so
-        # it is accepted for backwards compatibility but no longer passed on.
         http_client.HTTPConnection.__init__(self, host=host, port=port, **kwargs)
         self.key_file = key_file
         self.cert_file = cert_file
