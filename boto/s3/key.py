@@ -39,7 +39,7 @@ import boto.utils
 from socket import error as SocketError
 from email.header import Header
 from boto import handler
-from boto.compat import BytesIO, six, urllib, encodebytes, json, StringIO
+from boto.compat import BytesIO, urllib, encodebytes, json, StringIO
 
 from boto.auth import sigv4_streaming
 from boto.exception import BotoClientError
@@ -228,7 +228,7 @@ class Key(object):
 
     def _set_base64md5(self, value):
         if value:
-            if not isinstance(value, six.string_types):
+            if not isinstance(value, str):
                 value = value.decode('utf-8')
             self.local_hashes['md5'] = binascii.a2b_base64(value)
         elif 'md5' in self.local_hashes:

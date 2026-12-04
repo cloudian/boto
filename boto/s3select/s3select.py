@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 from random import choice, randint
-from boto.compat import six
 
 class S3SelectData(object):
     def __init__(self, type, nfields=10, nrecords=10, fd=',', rd='\n', qc='"', qec='"', hdr=None, fielddic={}):
@@ -22,7 +21,7 @@ class S3SelectData(object):
         self.qec = qec
         self.hdr = hdr
         self.fieldvals = {}      # fielddic => {"int":[0,1], "single": [2,3], "multi": [4,5], "string": [6,7]}
-        for vtype, posL in six.iteritems(fielddic):
+        for vtype, posL in fielddic.items():
             for pos in posL:
                 self.fieldvals[pos] = vtype
         self.keyL = []
@@ -128,13 +127,9 @@ class S3SelectData(object):
     def gen_data(self, fp):
         for num_record in range(self.nrecords):
             record = self.gen_record(num_record)
-            if six.PY2:
-                fp.write(record.encode('utf-8'))
+            if fp.fileno() == 1:  # if stdout
+                fp.write(record)
                 fp.write(self.rd)
-            else:                
-                if fp.fileno() == 1:  # if stdout
-                    fp.write(record) 
-                    fp.write(self.rd)
-                else:
-                    fp.write(record.encode('utf-8')) 
-                    fp.write(self.rd.encode('utf-8'))
+            else:
+                fp.write(record.encode('utf-8'))
+                fp.write(self.rd.encode('utf-8'))

@@ -25,7 +25,7 @@ import ssl
 
 import boto
 
-from boto.compat import six, http_client
+from boto.compat import http_client
 
 
 class InvalidCertificateException(http_client.HTTPException):
@@ -77,7 +77,7 @@ def ValidateCertificateHostname(cert, hostname):
         "validating server certificate: hostname=%s, certificate hosts=%s",
         hostname, hosts)
     for host in hosts:
-        host_re = host.replace('.', '\.').replace('*', '[^.]*')
+        host_re = host.replace('.', r'\.').replace('*', '[^.]*')
         if re.search('^%s$' % (host_re,), hostname, re.I):
             return True
     return False
@@ -99,15 +99,9 @@ class CertValidatingHTTPSConnection(http_client.HTTPConnection):
           cert_file: A file containing the client's certificates
           ca_certs: A file contianing a set of concatenated certificate authority
               certs for validating the server against.
-          strict: When true, causes BadStatusLine to be raised if the status line
-              can't be parsed as a valid HTTP/1.0 or 1.1 status line.
+          strict: Removed from http.client in Python 3.4.  Accepted for
+              backwards compatibility, but no longer passed on.
         """
-        if six.PY2:
-            # Python 3.2 and newer have deprecated and removed the strict
-            # parameter. Since the params are supported as keyword arguments
-            # we conditionally add it here.
-            kwargs['strict'] = strict
-
         http_client.HTTPConnection.__init__(self, host=host, port=port, **kwargs)
         self.key_file = key_file
         self.cert_file = cert_file
@@ -125,10 +119,20 @@ class CertValidatingHTTPSConnection(http_client.HTTPConnection):
         else:
             msg += "using system provided SSL certs"
         boto.log.debug(msg)
-        self.sock = ssl.wrap_socket(sock, keyfile=self.key_file,
-                                    certfile=self.cert_file,
-                                    cert_reqs=ssl.CERT_REQUIRED,
-                                    ca_certs=self.ca_certs)
+        # ssl.wrap_socket() was removed in Python 3.12.  Build an equivalent
+        # context by hand: certificates are verified, but hostname checking
+        # stays off because ValidateCertificateHostname() does it explicitly
+        # just below (wrap_socket() never checked it either).
+        ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_REQUIRED
+        if self.ca_certs:
+            ssl_ctx.load_verify_locations(self.ca_certs)
+        else:
+            ssl_ctx.load_default_certs()
+        if self.cert_file:
+            ssl_ctx.load_cert_chain(self.cert_file, self.key_file)
+        self.sock = ssl_ctx.wrap_socket(sock)
         cert = self.sock.getpeercert()
         hostname = self.host.split(':', 0)[0]
         if not ValidateCertificateHostname(cert, hostname):
