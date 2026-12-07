@@ -19,7 +19,6 @@
 # WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 # IN THE SOFTWARE.
-from boto.compat import six
 from boto.s3.tagging import Tag
 
 class FilterSet(object):
@@ -242,7 +241,7 @@ class Rule(object):
         self.filter = filter
         self.filter_set = filter_set
         self.status = status
-        if isinstance(expiration, six.integer_types):
+        if isinstance(expiration, int):
             # retain backwards compatibility???
             self.expiration = Expiration(days=expiration)
         else:

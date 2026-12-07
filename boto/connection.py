@@ -61,7 +61,7 @@ import boto.handler
 import boto.cacerts
 
 from boto import config, UserAgent
-from boto.compat import six, http_client, urlparse, quote, encodebytes
+from boto.compat import http_client, urlparse, quote, encodebytes
 from boto.exception import AWSConnectionError
 from boto.exception import BotoClientError
 from boto.exception import BotoServerError
@@ -370,7 +370,7 @@ class HTTPRequest(object):
         if not getattr(self, '_headers_quoted', False):
             for key in self.headers:
                 val = self.headers[key]
-                if isinstance(val, six.text_type):
+                if isinstance(val, str):
                     safe = '!"#$%&\'()*+,/:;<=>?@[\\]^`{|}~ '
                     self.headers[key] = quote(val.encode('utf-8'), safe)
             setattr(self, '_headers_quoted', True)
@@ -541,7 +541,7 @@ class AWSAuthConnection(object):
         self.host = host
         self.path = path
         # if the value passed in for debug
-        if not isinstance(debug, six.integer_types):
+        if not isinstance(debug, int):
             debug = 0
         self.debug = config.getint('Boto', 'debug', debug)
         self.host_header = None
@@ -684,10 +684,10 @@ class AWSAuthConnection(object):
         self.proxy_pass = proxy_pass
         if 'http_proxy' in os.environ and not self.proxy:
             pattern = re.compile(
-                '(?:http://)?'
-                '(?:(?P<user>[\w\-\.]+):(?P<pass>.*)@)?'
-                '(?P<host>[\w\-\.]+)'
-                '(?::(?P<port>\d+))?'
+                r'(?:http://)?'
+                r'(?:(?P<user>[\w\-\.]+):(?P<pass>.*)@)?'
+                r'(?P<host>[\w\-\.]+)'
+                r'(?::(?P<port>\d+))?'
             )
             match = pattern.match(os.environ['http_proxy'])
             if match:
@@ -845,10 +845,20 @@ class AWSAuthConnection(object):
             boto.log.debug(msg)
             key_file = self.http_connection_kwargs.get('key_file', None)
             cert_file = self.http_connection_kwargs.get('cert_file', None)
-            sslSock = ssl.wrap_socket(sock, keyfile=key_file,
-                                      certfile=cert_file,
-                                      cert_reqs=ssl.CERT_REQUIRED,
-                                      ca_certs=self.ca_certificates_file)
+            # ssl.wrap_socket() was removed in Python 3.12.  Build an
+            # equivalent context by hand: certificates are verified, but
+            # hostname checking stays off because it is done explicitly
+            # just below (wrap_socket() never checked it either).
+            ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ssl_ctx.check_hostname = False
+            ssl_ctx.verify_mode = ssl.CERT_REQUIRED
+            if self.ca_certificates_file:
+                ssl_ctx.load_verify_locations(self.ca_certificates_file)
+            else:
+                ssl_ctx.load_default_certs()
+            if cert_file:
+                ssl_ctx.load_cert_chain(cert_file, key_file)
+            sslSock = ssl_ctx.wrap_socket(sock)
             cert = sslSock.getpeercert()
             hostname = self.host.split(':', 0)[0]
             if not https_connection.ValidateCertificateHostname(cert, hostname):
@@ -1185,7 +1195,7 @@ class AWSQueryConnection(AWSAuthConnection):
         return self._mexe(http_request)
 
     def build_list_params(self, params, items, label):
-        if isinstance(items, six.string_types):
+        if isinstance(items, str):
             items = [items]
         for i in range(1, len(items) + 1):
             params['%s.%d' % (label, i)] = items[i - 1]
@@ -1245,7 +1255,7 @@ class AWSQueryConnection(AWSAuthConnection):
         elif response.status == 200:
             rs = ResultSet(markers)
             h = boto.handler.XmlHandler(rs, parent)
-            if isinstance(body, six.text_type):
+            if isinstance(body, str):
                 body = body.encode('utf-8')
             xml.sax.parseString(body, h)
             return rs
@@ -1267,7 +1277,7 @@ class AWSQueryConnection(AWSAuthConnection):
         elif response.status == 200:
             obj = cls(parent)
             h = boto.handler.XmlHandler(obj, parent)
-            if isinstance(body, six.text_type):
+            if isinstance(body, str):
                 body = body.encode('utf-8')
             xml.sax.parseString(body, h)
             return obj

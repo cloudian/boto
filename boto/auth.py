@@ -40,7 +40,7 @@ import os
 import posixpath
 import re
 
-from boto.compat import urllib, encodebytes, parse_qs_safe, json, six
+from boto.compat import urllib, encodebytes, parse_qs_safe, json
 from boto.auth_handler import AuthHandler
 from boto.exception import BotoClientError
 
@@ -521,7 +521,7 @@ class HmacAuthV4Handler(AuthHandler, HmacKeys):
         # authorization header is removed first.
         if 'X-Amzn-Authorization' in req.headers:
             del req.headers['X-Amzn-Authorization']
-        now = datetime.datetime.utcnow()
+        now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         req.headers['X-Amz-Date'] = now.strftime('%Y%m%dT%H%M%SZ')
         if self._provider.security_token:
             req.headers['X-Amz-Security-Token'] = self._provider.security_token
@@ -606,10 +606,7 @@ class S3HmacAuthV4Handler(HmacAuthV4Handler, AuthHandler):
         parse_path = 'scheme://' + http_request.path
         path = urllib.parse.urlparse(parse_path)
         # Because some quoting may have already been applied, let's back it out.
-        if six.PY2 and not isinstance(path.path, bytes):
-            unquoted = urllib.parse.unquote(path.path.encode('utf-8'))
-        else:
-            unquoted = urllib.parse.unquote(path.path)
+        unquoted = urllib.parse.unquote(path.path)
         # Requote, this time addressing all characters.
         encoded = urllib.parse.quote(unquoted, '/~')
         return encoded
@@ -672,7 +669,7 @@ class S3HmacAuthV4Handler(HmacAuthV4Handler, AuthHandler):
         #   - s3.region.domain.xyz
         #   - bucket.s3-region.domain.xyz
         #   - bucket.s3.region.domain.xyz
-        m = re.match('^(.+\.)*s3[-\.]([^\.]+)\..+', host)
+        m = re.match(r'^(.+\.)*s3[-\.]([^\.]+)\..+', host)
         if m and m.lastindex == 2:
             return m.group(2)
         msg = 'Cannot detect region name from the endpoint/host "%s" ' % host
@@ -798,7 +795,7 @@ class S3HmacAuthV4Handler(HmacAuthV4Handler, AuthHandler):
         policy = json.loads(post_policy)
         self.remove_old_sign(policy, fields)
         # Add V4 conditions to both policy and fields
-        now = datetime.datetime.utcnow()
+        now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         fields['x-amz-date'] = now.strftime('%Y%m%dT%H%M%SZ')
         policy['conditions'].append({'x-amz-date': fields['x-amz-date']})
         fields['x-amz-algorithm'] = 'AWS4-HMAC-SHA256'
@@ -870,7 +867,8 @@ class S3HmacAuthV4Handler(HmacAuthV4Handler, AuthHandler):
         http://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-query-string-auth.html
         """
         if iso_date is None:
-            iso_date = datetime.datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')
+            iso_date = datetime.datetime.now(
+                datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 
         region = self.determine_region_name(req.host)
         service = self.determine_service_name(req.host)

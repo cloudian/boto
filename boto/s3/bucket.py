@@ -54,7 +54,7 @@ import xml.sax.saxutils
 import re
 import base64
 from collections import defaultdict
-from boto.compat import BytesIO, six, StringIO, urllib
+from boto.compat import BytesIO, StringIO, urllib
 
 # as per http://goo.gl/BDuud (02/19/2011)
 
@@ -225,7 +225,7 @@ class Bucket(object):
         if checksum_mode is not None:
             headers[provider.checksum_mode_header] = checksum_mode
         if response_headers:
-            for rk, rv in six.iteritems(response_headers):
+            for rk, rv in response_headers.items():
                 query_args_l.append('%s=%s' % (rk, urllib.parse.quote(rv)))
 
         key, resp = self._get_key_internal(key_name, headers, query_args_l)
@@ -489,9 +489,9 @@ class Bucket(object):
                 key = 'fetch-owner'
             if key == 'continuationtoken':
                 key = 'continuation-token'
-            if not isinstance(value, six.string_types + (six.binary_type,)):
-                value = six.text_type(value)
-            if not isinstance(value, six.binary_type):
+            if not isinstance(value, (str, bytes)):
+                value = str(value)
+            if not isinstance(value, bytes):
                 value = value.encode('utf-8')
             if value:
                 pairs.append(u'%s=%s' % (
@@ -864,7 +864,7 @@ class Bucket(object):
                     key = next(ikeys)
                 except StopIteration:
                     break
-                if isinstance(key, six.string_types):
+                if isinstance(key, str):
                     key_name = key
                     version_id = None
                 elif isinstance(key, tuple) and len(key) == 2:
@@ -1629,7 +1629,7 @@ class Bucket(object):
         response = self.connection.make_request('GET', self.name,
                 query_args='versioning', headers=headers)
         body = response.read()
-        if not isinstance(body, six.string_types):
+        if not isinstance(body, str):
             body = body.decode('utf-8')
         boto.log.debug(body)
         if response.status == 200:

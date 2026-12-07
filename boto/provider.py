@@ -27,8 +27,7 @@ This class encapsulates the provider-specific header differences.
 """
 
 import os
-from boto.compat import six
-from datetime import datetime
+from datetime import datetime, timezone
 
 import boto
 from boto import config
@@ -307,13 +306,12 @@ class Provider(object):
         else:
             # The credentials should be refreshed if they're going to expire
             # in less than 5 minutes.
-            delta = self._credential_expiry_time - datetime.utcnow()
-            # python2.6 does not have timedelta.total_seconds() so we have
-            # to calculate this ourselves.  This is straight from the
-            # datetime docs.
-            seconds_left = (
-                (delta.microseconds + (delta.seconds + delta.days * 24 * 3600)
-                 * 10 ** 6) / 10 ** 6)
+            # utcnow() is deprecated; now(timezone.utc) is aware, so strip the
+            # tzinfo back off to keep comparing against the naive UTC
+            # timestamps that _credential_expiry_time is parsed into.
+            delta = self._credential_expiry_time - datetime.now(
+                timezone.utc).replace(tzinfo=None)
+            seconds_left = delta.total_seconds()
             if seconds_left < (5 * 60):
                 boto.log.debug("Credentials need to be refreshed.")
                 return True
@@ -492,7 +490,7 @@ class Provider(object):
         return access_key, secret_key, security_token, expires_at
 
     def _convert_key_to_str(self, key):
-        if isinstance(key, six.text_type):
+        if isinstance(key, str):
             # the secret key must be bytes and not unicode to work
             #  properly with hmac.new (see http://bugs.python.org/issue5285)
             return str(key)
